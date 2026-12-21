@@ -180,3 +180,14 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:calc(100% - 6
 #bDraw.on{background:#e67e22;border-color:#c96a17;color:#fff}
 #dtools .btn{min-height:40px;padding:0 10px;font-size:14px}
 #dtools .col{width:32px;height:32px}
+
+/* iPadのホーム画面アプリ対応：上の時計・電池表示の下に画面が潜り込まないようにする */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+body{position:fixed;inset:0;width:100%;height:100%;background:var(--navy)}
+header{height:calc(60px + var(--sat));padding-top:var(--sat)}
+main{height:calc(100% - 60px - var(--sat));padding-bottom:var(--sab);background:var(--bg)}
+#edHead{padding-top:calc(8px + var(--sat))}
+#edLeft,#edForm{padding-bottom:var(--sab)}
+#repBar{padding-top:calc(8px + var(--sat))}
+#repScroll{padding-bottom:calc(20px + var(--sab))}
+@media print{body{position:static;background:#fff}}

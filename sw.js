@@ -2,7 +2,7 @@
  * アプリ本体のファイルを端末に保存し、通信圏外でも起動できるようにします。
  * （調査データはここではなく IndexedDB に保存されます）
  */
-const CACHE = 'gencho-app-v2.1.1';
+const CACHE = 'gencho-app-v2.1.2';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'pdf.js', 'worker.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

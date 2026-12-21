@@ -3,7 +3,7 @@
  * 外部への送信は行いません（バックアップは利用者が共有メニューで保存先を選ぶ方式）。
  */
 'use strict';
-const APP_VERSION = '2.1.1';
+const APP_VERSION = '2.1.2';
 const DB_NAME = 'survey1';
 
 /* ===== 選択項目 ===== */
@@ -1123,6 +1123,13 @@ $('#bDropbox').onclick = async () => {
   showStorage();
   await dialog({ title: 'Dropbox保存・バックアップ', body, wide: true, buttons: [{ label: '閉じる', value: null }] });
 };
+
+/* ===== 画面のずれ防止 ===== */
+// iPadで文字入力の後などに画面全体が上にずれたままになるのを戻す
+const unshift = () => { if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } };
+document.addEventListener('focusout', () => setTimeout(unshift, 100));
+window.addEventListener('scroll', () => { if (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) unshift(); });
+window.visualViewport?.addEventListener('resize', () => setTimeout(unshift, 100));
 
 /* ===== 起動 ===== */
 (async () => {
