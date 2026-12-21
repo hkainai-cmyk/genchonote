@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>現調ノート</title>
+<meta name="claude:search" content="建築改修工事の現地調査アプリ。図面上に撮影位置を記録し、写真への書き込み、劣化状況・改修優先度の記録、写真台帳の印刷ができます。紺色のヘッダーと白い作業画面のiPad向けWebアプリです。">
+<meta name="theme-color" content="#1d3557">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="現調ノート">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>現調ノート</h1>
+  <select id="projSel" aria-label="物件選択"></select>
+  <button class="btn hd" id="bNewProj">＋ 新規物件</button>
+  <button class="btn hd hide-s" id="bRenProj">名称変更</button>
+  <div class="sp"></div>
+  <div id="saveState">読込中…</div>
+  <button class="btn green" id="bSave">保存</button>
+  <button class="btn blue" id="bDropbox">Dropbox</button>
+  <button class="btn hd" id="bReport">台帳・印刷</button>
+</header>
+
+<main>
+  <section id="left">
+    <div class="bar">
+      <select id="drwSel" aria-label="図面選択"></select>
+      <button class="btn" id="bAddPdf">＋ PDF・画像追加</button>
+      <button class="btn hide-s" id="bDrwMenu">図面…</button>
+      <div style="flex:1"></div>
+      <button class="btn" id="bDraw">✎ 図面書込み</button>
+      <button class="btn green" id="bPlace">＋ 撮影位置を指定</button>
+    </div>
+    <div id="stage">
+      <div id="board"><img id="drwImg" alt=""><canvas id="drwCv"></canvas><div id="pins"></div></div>
+      <div id="empty" class="hidden">
+        <p>図面がまだありません。<br>既存のPDF平面図を取り込んでください。</p>
+        <button class="btn green big" id="bEmptyPdf">PDF平面図を取り込む</button>
+        <button class="btn" id="bSample">サンプル図面を使う</button>
+        <p class="small">図面がなくても、右下の「図面なしで記録」から写真を記録できます。</p>
+      </div>
+      <div id="dtools" class="hidden">
+        <button class="btn on" data-dtool="pen">✎ 手書き</button>
+        <button class="btn" data-dtool="arrow">→ 矢印</button>
+        <button class="btn" data-dtool="dim">↔ 寸法</button>
+        <button class="btn" data-dtool="text">Ａ 文字</button>
+        <button class="btn" data-dtool="area">▧ 範囲塗り</button>
+        <button class="btn" data-dtool="erase">⌫ 消しゴム</button>
+        <span class="sep"></span>
+        <span id="dcolors"></span>
+        <span class="sep"></span>
+        <select id="dwidth" class="btn" aria-label="線の太さ"><option value="1">細線</option><option value="2" selected>中線</option><option value="3">太線</option></select>
+        <button class="btn" id="bDUndo">↶ 元に戻す</button>
+        <button class="btn" id="bDPen" title="指は図面の移動、Apple Pencilは書き込みに使います">ペンのみ</button>
+        <button class="btn" id="bDVis">書込み非表示</button>
+        <button class="btn red" id="bDClear">全消去</button>
+        <button class="btn green" id="bDDone">完了</button>
+      </div>
+      <div id="hint" class="hidden">図面上の撮影位置をタップしてください</div>
+      <div class="zoom">
+        <button class="btn" id="zIn" aria-label="拡大">＋</button>
+        <button class="btn" id="zOut" aria-label="縮小">－</button>
+        <button class="btn" id="zFit" aria-label="全体表示" style="font-size:13px">全体</button>
+      </div>
+    </div>
+  </section>
+  <section id="right">
+    <div class="bar">
+      <span id="count">記録 0件</span>
+      <select id="filter" aria-label="表示する記録">
+        <option value="drw">この図面</option>
+        <option value="all">すべて</option>
+        <option value="none">図面なし</option>
+      </select>
+    </div>
+    <div id="list"></div>
+    <div class="foot"><button class="btn" id="bNoDrw">📷 図面なしで記録</button></div>
+  </section>
+</main>
+
+<!-- 写真編集画面 -->
+<div id="editor" class="hidden">
+  <div id="edHead">
+    <b id="edTitle">No.1</b>
+    <button class="btn green" id="bShoot">📷 写真撮影</button>
+    <button class="btn hd" id="bPick">写真選択</button>
+    <div class="sp"></div>
+    <button class="btn hd" id="bOrig">原本保存</button>
+    <button class="btn green big" id="bEdSave">記録保存</button>
+    <button class="btn hd" id="bEdClose">閉じる</button>
+  </div>
+  <div id="edLeft">
+    <div id="tools">
+      <button class="btn on" data-tool="pen">✎ 手書き</button>
+      <button class="btn" data-tool="arrow">→ 矢印</button>
+      <button class="btn" data-tool="dim">↔ 寸法</button>
+      <button class="btn" data-tool="text">Ａ 文字</button>
+      <span class="sep"></span>
+      <span id="colors"></span>
+      <span class="sep"></span>
+      <select id="width" class="btn" aria-label="線の太さ"><option value="1">細線</option><option value="2" selected>中線</option><option value="3">太線</option></select>
+      <button class="btn" id="bUndo">↶ 元に戻す</button>
+      <button class="btn" id="bPenOnly" title="指で触れても線が描かれないようにします">ペンのみ</button>
+    </div>
+    <div id="cvWrap">
+      <canvas id="cv"></canvas>
+      <div id="noPhoto">
+        <div style="font-size:18px">写真がありません</div>
+        <button class="btn green big" id="bShoot2">📷 写真を撮影する</button>
+        <button class="btn" id="bPick2">保存済みの写真から選ぶ</button>
+      </div>
+    </div>
+  </div>
+  <div id="edForm">
+    <div class="fl">撮影番号</div>
+    <input type="number" id="fNo" inputmode="numeric" min="1">
+    <div class="fl">撮影場所</div>
+    <input type="text" id="fPlace" list="placeList" placeholder="例：3階 事務室">
+    <datalist id="placeList"></datalist>
+    <div class="fl">撮影方向（図面上の向き）</div>
+    <div class="dirs" id="fDir"></div>
+    <div class="fl">調査部位</div>
+    <div class="chips" id="fPart"></div>
+    <div class="fl">現況</div>
+    <div class="chips" id="fCond"></div>
+    <div class="fl">改修優先度</div>
+    <div class="chips prio" id="fPrio"></div>
+    <div class="fl">所見</div>
+    <textarea id="fFind" placeholder="例：外壁タイル目地にひび割れ幅0.3mm程度、長さ約1.2m"></textarea>
+    <div class="fl">改修案</div>
+    <textarea id="fProp" placeholder="例：Uカットシール材充填工法"></textarea>
+    <div class="fl">調査日</div>
+    <input type="date" id="fDate">
+    <div class="edRow">
+      <button class="btn" id="bMove">図面上の位置を変更</button>
+      <button class="btn red" id="bDel">この記録を削除</button>
+    </div>
+  </div>
+</div>
+
+<!-- 台帳プレビュー -->
+<div id="report" class="hidden">
+  <div id="repBar">
+    <b style="font-size:18px">台帳・印刷</b>
+    <label><input type="checkbox" id="rMap" checked>撮影位置図</label>
+    <label><input type="checkbox" id="rLedger" checked>写真台帳</label>
+    <label>範囲 <select id="rScope"><option value="all">すべて</option><option value="drw">表示中の図面</option></select></label>
+    <label>1ページ <select id="rPer"><option>2</option><option selected>3</option><option>4</option></select>枚</label>
+    <div style="flex:1"></div>
+    <button class="btn green" id="bPrint">印刷・PDF保存</button>
+    <button class="btn" id="bRepClose">閉じる</button>
+  </div>
+  <div id="repScroll"></div>
+</div>
+
+<input type="file" id="inPdf" accept="application/pdf,image/*" hidden>
+<input type="file" id="inCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="inPhoto" accept="image/*" hidden>
+<input type="file" id="inRestore" accept=".txt,.json,text/plain,application/json" hidden>
+<div id="toast"></div>
+
+<script src="pdf.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
